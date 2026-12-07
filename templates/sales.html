@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% load cafe_tags %}
+{% block title %}Sales{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Record sales</h1><p class="sub">Choose how many were sold and press Add sale. Stock reduces automatically.</p></div>
+  <div class="today-chip"><span>Today</span><strong>{{ today_revenue|inr }}</strong><span>{{ today_qty }} items</span></div>
+</div>
+
+<div class="toolbar">
+  <div class="chips" role="group" aria-label="Filter by category">
+    <button type="button" class="chip active" data-filter="all">All</button>
+    {% for c in categories %}<button type="button" class="chip" data-filter="{{ c }}">{{ c }}</button>{% endfor %}
+  </div>
+  <label class="date-pick">Sale date
+    <input type="date" id="saleDate" value="{{ today|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}" class="form-control form-control-sm">
+  </label>
+</div>
+
+<div class="row g-3 product-grid">
+  {% for p in products %}
+  {% with out=p.has_recipe %}
+  <div class="col-6 col-md-4 col-xl-3 product-col" data-category="{{ p.category.name|default:'' }}" data-aos="fade-up" data-aos-delay="{% widthratio forloop.counter0 1 30 %}">
+    <form method="post" action="{% url 'sales:add' %}" class="sale-card" data-price="{{ p.price }}" data-name="{{ p.name }}">
+      {% csrf_token %}
+      <input type="hidden" name="product_id" value="{{ p.pk }}">
+      <input type="hidden" name="sale_date" class="sale-date-field">
+      <div class="medallion"><i class="bi bi-{{ p.icon }}"></i></div>
+      <h3>{{ p.name }}</h3>
+      <div class="price">{{ p.price|inr }}</div>
+      <div class="stock-note {% if p.has_recipe and p.servings == 0 %}is-out{% elif p.has_recipe and p.servings < 10 %}is-low{% endif %}">
+        {% if not p.has_recipe %}<i class="bi bi-exclamation-circle"></i> No recipe, stock not tracked
+        {% elif p.servings == 0 %}<i class="bi bi-x-circle"></i> Out of stock
+        {% else %}Stock for {{ p.servings }}{% endif %}
+      </div>
+      <div class="stepper" role="group" aria-label="Quantity of {{ p.name }}">
+        <button type="button" class="step-btn" data-step="-1" aria-label="Decrease">−</button>
+        <input type="number" name="quantity" value="1" min="1" max="{% if p.has_recipe %}{{ p.servings }}{% else %}1000{% endif %}" class="qty-input" inputmode="numeric" aria-label="Quantity">
+        <button type="button" class="step-btn" data-step="1" aria-label="Increase">+</button>
+      </div>
+      <div class="line-total"><span class="calc">1 × {{ p.price|inr }} = {{ p.price|inr }}</span></div>
+      <button type="submit" class="btn btn-cafe w-100" {% if p.has_recipe and p.servings == 0 %}disabled{% endif %}>Add sale</button>
+    </form>
+  </div>
+  {% endwith %}
+  {% empty %}
+  <div class="col-12"><div class="panel empty-big"><i class="bi bi-cup-straw"></i><p>No active items yet.</p><a href="{% url 'products:add' %}" class="btn btn-cafe">Add your first item</a></div></div>
+  {% endfor %}
+</div>
+
+<div class="panel mt-4" data-aos="fade-up">
+  <div class="panel-head"><h2>Today's entries</h2><span class="muted small">{{ today_count }} recorded</span></div>
+  <div class="table-responsive">
+  <table class="table cafe-table align-middle">
+    <thead><tr><th>Time</th><th>Item</th><th class="text-end">Qty</th><th class="text-end">Price</th><th class="text-end">Total</th><th></th></tr></thead>
+    <tbody>
+    {% for r in todays %}
+      <tr><td>{{ r.sale.created_at|date:"h:i A" }}</td><td>{{ r.product_name }}</td><td class="text-end">{{ r.quantity }}</td><td class="text-end">{{ r.unit_price|inr }}</td><td class="text-end fw-semibold">{{ r.total|inr }}</td>
+        <td class="text-end"><form method="post" action="{% url 'sales:undo' r.pk %}" data-confirm="Remove {{ r.quantity }} × {{ r.product_name }}? Stock will be returned.">{% csrf_token %}<button class="btn btn-sm btn-ghost" title="Remove this entry"><i class="bi bi-arrow-counterclockwise"></i> Undo</button></form></td></tr>
+    {% empty %}<tr><td colspan="6" class="empty">No sales recorded today.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endblock %}

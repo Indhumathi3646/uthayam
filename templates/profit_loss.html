@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% load cafe_tags %}
+{% block title %}Profit &amp; Loss{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Profit &amp; loss</h1><p class="sub">Is the cafe making money? Here is exactly how the number is worked out.</p></div></div>
+
+<div class="row g-3 mb-3">
+  {% for title, s in snapshots %}
+  <div class="col-12 col-md-4" data-aos="fade-up">
+    <div class="verdict {% if s.net > 0 %}is-profit{% elif s.net < 0 %}is-loss{% endif %}">
+      <div class="stat-label">{{ title }}</div>
+      <div class="verdict-figure">{{ s.net|inr }}</div>
+      <div class="verdict-tag">{% if s.net > 0 %}<i class="bi bi-arrow-up-right-circle-fill"></i> Profit{% elif s.net < 0 %}<i class="bi bi-arrow-down-right-circle-fill"></i> Loss{% else %}Break-even{% endif %}</div>
+      <div class="stat-note">Sales {{ s.revenue|inr }} · Expenses {{ s.operating|inr }}</div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{% include "period_bar.html" %}
+
+<div class="row g-3 mb-3">
+  <div class="col-12 col-lg-6" data-aos="fade-up"><div class="panel h-100">
+    <h2>How it is calculated</h2>
+    <table class="table breakdown">
+      <tr><td>Total sales (revenue)</td><td class="text-end">{{ sel.revenue|inr2 }}</td></tr>
+      <tr><td class="indent">− Cost of ingredients and items used in those sales</td><td class="text-end">{{ sel.cogs|inr2 }}</td></tr>
+      <tr class="subtotal"><td>Gross profit</td><td class="text-end {{ sel.gross|pnl_class }}">{{ sel.gross|inr2 }}</td></tr>
+      {% for r in operating_rows %}<tr><td class="indent">− {{ r.label }}</td><td class="text-end">{{ r.total|inr2 }}</td></tr>
+      {% empty %}<tr><td class="indent">− Operating expenses (rent, electricity, other)</td><td class="text-end">{{ sel.operating|inr2 }}</td></tr>{% endfor %}
+      <tr><td class="indent">− Wastage (stock thrown away)</td><td class="text-end">{{ sel.wastage|inr2 }}</td></tr>
+      <tr class="total {% if sel.net > 0 %}is-profit{% elif sel.net < 0 %}is-loss{% endif %}"><td>Net {% if sel.net < 0 %}loss{% else %}profit{% endif %}</td><td class="text-end">{{ sel.net|inr2 }}</td></tr>
+    </table>
+    <p class="muted small mb-0">Ingredient purchases of {{ sel.purchases|inr2 }} in this period are <strong>not</strong> subtracted. Their cost is taken only when the stock is used in a sale. Expenses count on the date you entered them.</p>
+  </div></div>
+  <div class="col-12 col-lg-6" data-aos="fade-up" data-aos-delay="60"><div class="panel h-100">
+    <h2>Daily profit / loss</h2>
+    <div class="chart-box"><canvas id="pnlChart" role="img" aria-label="Profit and loss by day"></canvas></div>
+    <div class="mini-stats mt-3">
+      <div><strong>{{ sel.revenue|inr }}</strong><span>total revenue</span></div>
+      <div><strong>{{ sel.total_expenses|inr }}</strong><span>all expenses recorded</span></div>
+      <div><strong class="{{ sel.net|pnl_class }}">{{ sel.net|inr }}</strong><span>net {% if sel.net < 0 %}loss{% else %}profit{% endif %}</span></div>
+    </div>
+  </div></div>
+</div>
+
+<div class="panel p-0" data-aos="fade-up"><div class="panel-head p-3 pb-0"><h2>Profit by item</h2></div><div class="table-responsive">
+<table class="table cafe-table align-middle mb-0">
+  <thead><tr><th>Item</th><th class="text-end">Sold</th><th class="text-end">Sales</th><th class="text-end">Cost used</th><th class="text-end">Gross profit</th></tr></thead>
+  <tbody>
+  {% for i in items %}<tr><td>{{ i.name }}</td><td class="text-end">{{ i.qty }}</td><td class="text-end">{{ i.revenue|inr2 }}</td><td class="text-end">{{ i.cogs|inr2 }}</td><td class="text-end {{ i.profit|pnl_class }}">{{ i.profit|inr2 }}</td></tr>
+  {% empty %}<tr><td colspan="5" class="empty">No sales in this period.</td></tr>{% endfor %}
+  </tbody>
+</table></div></div>
+{{ chart_data|json_script:"pnl-data" }}
+{% endblock %}
+{% block scripts %}<script>CafeCharts.profit("pnlChart", JSON.parse(document.getElementById("pnl-data").textContent));</script>{% endblock %}

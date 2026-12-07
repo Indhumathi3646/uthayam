@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load cafe_tags %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Settings</h1><p class="sub">Categories and your data backup.</p></div></div>
+<div class="row g-3">
+  <div class="col-12 col-lg-6" data-aos="fade-up"><div class="panel h-100">
+    <h2>Product categories</h2>
+    {% for c in categories %}
+    <div class="recent-row"><div><strong>{{ c.name }}</strong><div class="small muted">{{ c.count }} item{{ c.count|pluralize }}</div></div>
+      <form method="post" action="{% url 'core:category_delete' c.pk %}" data-confirm="Delete category {{ c.name }}? Its items are kept.">{% csrf_token %}<button class="btn btn-sm btn-ghost text-danger" aria-label="Delete {{ c.name }}"><i class="bi bi-trash"></i></button></form></div>
+    {% empty %}<p class="empty">No categories yet.</p>{% endfor %}
+    <form method="post" class="d-flex gap-2 mt-3">{% csrf_token %}
+      <div class="flex-grow-1">{{ form.name }}{% for e in form.name.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+      <button class="btn btn-cafe">Add category</button>
+    </form>
+  </div></div>
+  <div class="col-12 col-lg-6" data-aos="fade-up" data-aos-delay="60"><div class="panel h-100">
+    <h2>Your data</h2>
+    <p>Everything is saved in one file on this computer (<code>db.sqlite3</code>, {{ db_size_kb }} KB). It holds {{ counts.products }} items, {{ counts.ingredients }} stock items and {{ counts.sales }} sale entries.</p>
+    <a href="{% url 'core:backup' %}" class="btn btn-cafe"><i class="bi bi-download"></i> Download backup</a>
+    <p class="muted small mt-3 mb-0">Download a backup every week and keep it on a pen drive or in your email. To restore, close the app and replace <code>db.sqlite3</code> with the backup file (renamed).</p>
+  </div></div>
+  <div class="col-12" data-aos="fade-up"><div class="panel danger-zone">
+    <h2><i class="bi bi-exclamation-triangle"></i> Start fresh</h2>
+    <p class="mb-2">Finished testing? Clear the practice data and begin real accounts. <strong>This cannot be undone</strong> - download a backup first.</p>
+    <form method="post" action="{% url 'core:reset' %}" data-confirm="This permanently deletes data. Have you downloaded a backup if you need one?">
+      {% csrf_token %}
+      <div class="form-check mb-1"><input class="form-check-input" type="radio" name="scope" id="scopeA" value="accounts" checked><label class="form-check-label" for="scopeA"><strong>Clear accounts only</strong> - deletes all sales, expenses, wastage and stock history. Keeps your items, prices, recipes and stock items.</label></div>
+      <div class="form-check ms-4 mb-2"><input class="form-check-input" type="checkbox" name="zero_stock" id="zero"><label class="form-check-label" for="zero">Also set all stock quantities to zero (then add your real stock)</label></div>
+      <div class="form-check mb-3"><input class="form-check-input" type="radio" name="scope" id="scopeE" value="everything"><label class="form-check-label" for="scopeE"><strong>Clear everything</strong> - also deletes items, recipes, stock items and categories. Completely empty app.</label></div>
+      <div class="d-flex gap-2 flex-wrap align-items-center">
+        <input type="text" name="confirm" class="form-control" style="max-width:260px" placeholder="Type RESET to confirm" autocomplete="off" aria-label="Type RESET to confirm">
+        <button class="btn btn-danger">Delete data</button>
+      </div>
+    </form>
+  </div></div>
+</div>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Recipe: {{ product.name }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><a href="{% url 'inventory:recipes' %}" class="back-link"><i class="bi bi-arrow-left-short"></i>Recipes</a><h1>Recipe for {{ product.name }}</h1></div></div>
+<div class="panel form-panel wide" data-aos="fade-up">
+  <p class="form-hint"><i class="bi bi-info-circle"></i> Enter what <strong>one</strong> {{ product.name }} uses, in each item's own unit (e.g. Tea: 10 g tea powder, 100 ml milk, 10 g sugar). For snacks, choose the finished item and enter 1 piece. Tick “Delete” to remove a line.</p>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {{ formset.management_form }}
+    {% if formset.non_form_errors %}<div class="alert alert-danger">{{ formset.non_form_errors }}</div>{% endif %}
+    <div class="recipe-rows">
+    {% for form in formset %}
+      {% for h in form.hidden_fields %}{{ h }}{% endfor %}
+      <div class="recipe-row">
+        <div class="r-ing">{{ form.ingredient }}{% for e in form.ingredient.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+        <div class="r-qty">{{ form.quantity }}{% for e in form.quantity.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+        <div class="r-del">{% if form.instance.pk %}<label class="form-check-label small"><input type="checkbox" class="form-check-input" name="{{ form.DELETE.html_name }}" id="{{ form.DELETE.id_for_label }}"> Delete</label>{% endif %}</div>
+      </div>
+    {% endfor %}
+    </div>
+    <div class="d-flex gap-2 mt-4"><button class="btn btn-cafe">Save recipe</button><a href="{% url 'inventory:recipes' %}" class="btn btn-ghost">Cancel</a></div>
+  </form>
+</div>
+{% endblock %}

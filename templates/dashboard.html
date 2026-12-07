@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% load cafe_tags %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Good day at UTHAYAM CAFE</h1><p class="sub">{{ today|date:"l, d F Y" }}</p></div>
+  <a href="{% url 'sales:index' %}" class="btn btn-cafe"><i class="bi bi-plus-lg"></i> Record sales</a>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-12 col-xl-5" data-aos="fade-up">
+    <div class="hero-card h-100">
+      <div class="hero-label">Today's total sales</div>
+      <div class="hero-figure">{{ today_sum.revenue|inr }}</div>
+      <div class="hero-meta">
+        <span><strong>{{ today_sum.qty }}</strong> items sold</span>
+        <span class="{{ today_sum.net|pnl_class }}-on-dark">Estimated profit <strong>{{ today_sum.net|inr }}</strong></span>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2" data-aos="fade-up" data-aos-delay="60">
+    <div class="stat h-100"><div class="stat-label">Today's items sold</div><div class="stat-value">{{ today_sum.qty }}</div></div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2" data-aos="fade-up" data-aos-delay="100">
+    <div class="stat h-100"><div class="stat-label">Today's expenses</div><div class="stat-value">{{ today_sum.operating|inr }}</div>
+      {% if today_sum.purchases %}<div class="stat-note">{{ today_sum.purchases|inr }} stock purchases not counted</div>{% endif %}</div>
+  </div>
+  <div class="col-12 col-md-4 col-xl-3" data-aos="fade-up" data-aos-delay="140">
+    <div class="stat h-100"><div class="stat-label">Today's estimated profit</div>
+      <div class="stat-value {{ today_sum.net|pnl_class }}">{{ today_sum.net|inr }}</div>
+      <div class="stat-note">{% if today_sum.net > 0 %}Profit{% elif today_sum.net < 0 %}Loss{% else %}Break-even{% endif %} after ingredients used and expenses</div></div>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-12 col-md-4" data-aos="fade-up">
+    <div class="stat h-100"><div class="stat-label">This week's sales <span class="muted">({{ week_label }})</span></div><div class="stat-value">{{ week_sum.revenue|inr }}</div>
+      <div class="stat-note">{{ week_sum.qty }} items · profit <span class="{{ week_sum.net|pnl_class }}">{{ week_sum.net|inr }}</span></div></div>
+  </div>
+  <div class="col-12 col-md-4" data-aos="fade-up" data-aos-delay="60">
+    <div class="stat h-100"><div class="stat-label">This month's sales <span class="muted">({{ month_label }})</span></div><div class="stat-value">{{ month_sum.revenue|inr }}</div>
+      <div class="stat-note">{{ month_sum.qty }} items sold</div></div>
+  </div>
+  <div class="col-12 col-md-4" data-aos="fade-up" data-aos-delay="100">
+    <div class="stat h-100 {% if month_sum.net < 0 %}stat-loss{% elif month_sum.net > 0 %}stat-profit{% endif %}"><div class="stat-label">This month's {% if month_sum.net < 0 %}loss{% else %}profit{% endif %}</div>
+      <div class="stat-value {{ month_sum.net|pnl_class }}">{{ month_sum.net|inr }}</div>
+      <div class="stat-note"><a href="{% url 'reports:profit_loss' %}">See how this is calculated</a></div></div>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-12 col-lg-6" data-aos="fade-up"><div class="panel h-100">
+    <h2>Sales this week</h2>
+    <div class="chart-box"><canvas id="weekChart" aria-label="Weekly sales chart" role="img"></canvas></div>
+  </div></div>
+  <div class="col-12 col-lg-6" data-aos="fade-up" data-aos-delay="60"><div class="panel h-100">
+    <h2>Sales this month</h2>
+    <div class="chart-box"><canvas id="monthChart" aria-label="Monthly sales chart" role="img"></canvas></div>
+  </div></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-12 col-lg-4" data-aos="fade-up"><div class="panel h-100">
+    <div class="panel-head"><h2>Stock alerts</h2><a href="{% url 'inventory:stock' %}" class="small">Manage stock</a></div>
+    {% for s in alerts %}
+      <div class="alert-row {% if s.status == 'out' %}is-out{% else %}is-low{% endif %}">
+        <span class="alert-dot"></span>
+        <div class="flex-grow-1"><strong>{{ s.ingredient.name }}</strong><div class="small muted">{{ s.quantity|qty }} {{ s.ingredient.unit|unitname }} left · minimum {{ s.ingredient.min_stock|qty }}</div></div>
+        <span class="tag {% if s.status == 'out' %}tag-red{% else %}tag-amber{% endif %}">{% if s.status == 'out' %}Out of stock{% else %}Low stock{% endif %}</span>
+      </div>
+    {% empty %}
+      <p class="empty"><i class="bi bi-check2-circle"></i> All stock items are above their minimum levels.</p>
+    {% endfor %}
+    <hr>
+    <div class="mini-stats">
+      <div><strong>{{ stock_total }}</strong><span>items tracked</span></div>
+      <div><strong>{{ stock_low }}</strong><span>low</span></div>
+      <div><strong>{{ stock_out }}</strong><span>out</span></div>
+      <div><strong>{{ stock_value|inr }}</strong><span>stock value</span></div>
+    </div>
+  </div></div>
+
+  <div class="col-12 col-lg-4" data-aos="fade-up" data-aos-delay="60"><div class="panel h-100">
+    <h2>Top-selling items this month</h2>
+    {% for t in top_items %}
+      <div class="rank-row"><span class="rank-name">{{ t.name }}</span><span class="rank-qty">{{ t.qty }} sold</span><span class="rank-amt">{{ t.revenue|inr }}</span></div>
+    {% empty %}<p class="empty">No sales yet this month. <a href="{% url 'sales:index' %}">Record the first sale</a>.</p>{% endfor %}
+  </div></div>
+
+  <div class="col-12 col-lg-4" data-aos="fade-up" data-aos-delay="100"><div class="panel h-100">
+    <div class="panel-head"><h2>Recent sales</h2><a href="{% url 'reports:reports' %}" class="small">All sales</a></div>
+    {% for r in recent %}
+      <div class="recent-row"><div><strong>{{ r.quantity }} × {{ r.product_name }}</strong><div class="small muted">{{ r.sale.created_at|date:"d M, h:i A" }}</div></div><span class="recent-amt">{{ r.total|inr }}</span></div>
+    {% empty %}<p class="empty">Nothing recorded yet.</p>{% endfor %}
+  </div></div>
+</div>
+{{ week_chart|json_script:"week-data" }}
+{{ month_chart|json_script:"month-data" }}
+{% endblock %}
+{% block scripts %}
+<script>
+  CafeCharts.bar("weekChart", JSON.parse(document.getElementById("week-data").textContent), "Sales (₹)");
+  CafeCharts.line("monthChart", JSON.parse(document.getElementById("month-data").textContent), "Sales (₹)");
+</script>
+{% endblock %}

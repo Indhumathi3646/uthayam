@@ -1,0 +1,13 @@
+<form method="get" class="panel filters mb-3 period-bar">
+  <div class="chips" role="group" aria-label="Period">
+    {% for key, name in periods %}<button type="submit" name="period" value="{{ key }}" class="chip {% if period == key %}active{% endif %}">{{ name }}</button>{% endfor %}
+  </div>
+  {% if period != 'custom' %}
+  <label class="date-pick">Around date <input type="date" name="date" value="{{ ref|date:'Y-m-d' }}" class="form-control form-control-sm" onchange="this.form.submit()"></label>
+  {% else %}
+  <label class="date-pick">From <input type="date" name="start" value="{{ start|date:'Y-m-d' }}" class="form-control form-control-sm"></label>
+  <label class="date-pick">To <input type="date" name="end" value="{{ end|date:'Y-m-d' }}" class="form-control form-control-sm"></label>
+  <input type="hidden" name="period" value="custom"><button class="btn btn-sm btn-cafe">Show</button>
+  {% endif %}
+  <div class="period-label ms-auto">{{ label }}</div>
+</form>

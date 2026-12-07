@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load cafe_tags %}
+{% block title %}Stock history{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><a href="{% url 'inventory:stock' %}" class="back-link"><i class="bi bi-arrow-left-short"></i>Stock</a><h1>Stock history</h1></div>
+</div>
+<form method="get" class="panel filters mb-3">
+  <div class="row g-2 align-items-end">
+    <div class="col-12 col-md-3"><label class="form-label">Item</label><select name="ingredient" class="form-select form-select-sm"><option value="">All items</option>{% for i in ingredients %}<option value="{{ i.pk }}" {% if f.ingredient == i.pk|stringformat:"s" %}selected{% endif %}>{{ i.name }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-md-3"><label class="form-label">Type</label><select name="type" class="form-select form-select-sm"><option value="">All</option>{% for v, l in types %}<option value="{{ v }}" {% if f.type == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-md-2"><label class="form-label">From</label><input type="date" name="start" value="{{ f.start }}" class="form-control form-control-sm"></div>
+    <div class="col-6 col-md-2"><label class="form-label">To</label><input type="date" name="end" value="{{ f.end }}" class="form-control form-control-sm"></div>
+    <div class="col-6 col-md-2 d-flex gap-2"><button class="btn btn-sm btn-cafe">Filter</button><a href="{% url 'inventory:history' %}" class="btn btn-sm btn-ghost">Clear</a></div>
+  </div>
+</form>
+<div class="panel p-0"><div class="table-responsive">
+<table class="table cafe-table align-middle mb-0">
+  <thead><tr><th>Date</th><th>Item</th><th>What happened</th><th class="text-end">Change</th><th>Note</th></tr></thead>
+  <tbody>
+  {% for t in page %}
+    <tr><td>{{ t.date|date:"d M Y" }}</td><td>{{ t.ingredient.name }}</td><td>{{ t.get_tx_type_display }}</td>
+      <td class="text-end fw-semibold {% if t.quantity > 0 %}pnl-profit{% else %}pnl-loss{% endif %}">{{ t.quantity|signed_qty }} {{ t.ingredient.unit|unitname }}</td><td class="muted">{{ t.note }}</td></tr>
+  {% empty %}<tr><td colspan="5" class="empty">No stock movements match.</td></tr>{% endfor %}
+  </tbody>
+</table></div></div>
+{% include "pager.html" %}
+{% endblock %}

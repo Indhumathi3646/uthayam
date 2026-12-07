@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% load cafe_tags %}
+{% block title %}Stock Management{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Stock management</h1><p class="sub">What you have in the cafe right now.</p></div>
+  <div class="d-flex gap-2 flex-wrap">
+    <a href="{% url 'inventory:history' %}" class="btn btn-ghost"><i class="bi bi-clock-history"></i> Stock history</a>
+    <a href="{% url 'inventory:item_add' %}" class="btn btn-ghost"><i class="bi bi-plus-lg"></i> New item</a>
+    <a href="{% url 'inventory:add_stock' %}" class="btn btn-cafe"><i class="bi bi-box-arrow-in-down"></i> Add stock</a>
+  </div>
+</div>
+
+{% if alerts %}
+<div class="alert-strip" data-aos="fade-up">
+  {% for s in alerts %}
+  <div class="alert-chip {% if s.status == 'out' %}is-out{% else %}is-low{% endif %}">
+    <strong>{{ s.ingredient.name }}</strong> – {% if s.status == 'out' %}Out of stock{% else %}Low stock ({{ s.quantity|qty }} {{ s.ingredient.unit|unitname }}){% endif %}
+    <a href="{% url 'inventory:add_stock' %}?ingredient={{ s.ingredient.pk }}">Add stock</a>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<form method="get" class="toolbar">
+  <div class="chips">
+    <a class="chip {% if not kind %}active{% endif %}" href="?">All</a>
+    <a class="chip {% if kind == 'raw' %}active{% endif %}" href="?kind=raw">Raw materials</a>
+    <a class="chip {% if kind == 'finished' %}active{% endif %}" href="?kind=finished">Finished items</a>
+  </div>
+  <div class="d-flex gap-2"><input type="search" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Search stock"><input type="hidden" name="kind" value="{{ kind }}"><button class="btn btn-sm btn-ghost">Search</button></div>
+  <div class="muted small ms-auto">{{ total_items }} items · stock value {{ value|inr }}</div>
+</form>
+
+<div class="panel p-0" data-aos="fade-up">
+  <div class="table-responsive">
+  <table class="table cafe-table align-middle mb-0">
+    <thead><tr><th>Item</th><th class="text-end">Stock added</th><th class="text-end">Stock used</th><th class="text-end">Available now</th><th class="text-end">Minimum level</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td><strong>{{ r.ing.name }}</strong><div class="muted small">{{ r.ing.get_kind_display }} · {{ r.ing.unit|unitname }}</div></td>
+        <td class="text-end">{{ r.added|qty }}</td>
+        <td class="text-end">{{ r.used|qty }}</td>
+        <td class="text-end fw-bold">{{ r.stock.quantity|qty }} <span class="muted fw-normal">{{ r.ing.unit|unitname }}</span></td>
+        <td class="text-end">{{ r.ing.min_stock|qty }}</td>
+        <td>{% if r.status == 'out' %}<span class="tag tag-red">Out of stock</span>{% elif r.status == 'low' %}<span class="tag tag-amber">Low stock</span>{% else %}<span class="tag tag-green">In stock</span>{% endif %}</td>
+        <td class="text-end text-nowrap">
+          <a class="btn btn-sm btn-cafe-soft" href="{% url 'inventory:add_stock' %}?ingredient={{ r.ing.pk }}">Add</a>
+          <div class="dropdown d-inline">
+            <button class="btn btn-sm btn-ghost" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-label="More actions for {{ r.ing.name }}"><i class="bi bi-three-dots"></i></button>
+            <ul class="dropdown-menu dropdown-menu-end">
+              <li><a class="dropdown-item" href="{% url 'inventory:update_stock' r.ing.pk %}"><i class="bi bi-pencil-square"></i> Update stock count</a></li>
+              <li><a class="dropdown-item" href="{% url 'inventory:remove_stock' r.ing.pk %}"><i class="bi bi-dash-circle"></i> Remove stock</a></li>
+              <li><a class="dropdown-item" href="{% url 'inventory:wastage' r.ing.pk %}"><i class="bi bi-exclamation-triangle"></i> Record wastage</a></li>
+              <li><a class="dropdown-item" href="{% url 'inventory:history' %}?ingredient={{ r.ing.pk }}"><i class="bi bi-clock-history"></i> View history</a></li>
+              <li><hr class="dropdown-divider"></li>
+              <li><a class="dropdown-item" href="{% url 'inventory:item_edit' r.ing.pk %}"><i class="bi bi-sliders"></i> Edit item &amp; minimum level</a></li>
+              <li><form method="post" action="{% url 'inventory:item_delete' r.ing.pk %}" data-confirm="Delete {{ r.ing.name }} and its stock history?">{% csrf_token %}<button class="dropdown-item text-danger"><i class="bi bi-trash"></i> Delete item</button></form></li>
+            </ul>
+          </div>
+        </td>
+      </tr>
+    {% empty %}<tr><td colspan="7" class="empty">No stock items found. <a href="{% url 'inventory:item_add' %}">Add one</a>.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+<p class="muted small mt-3">“Stock used” includes sales, wastage, removals and count corrections. Costs are tracked per unit and averaged each time you add stock with an amount paid.</p>
+{% endblock %}

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load cafe_tags %}
+{% block title %}Expenses{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Expenses</h1><p class="sub">Running costs like rent and electricity reduce profit. Ingredient purchases are tracked as stock, not deducted twice.</p></div>
+  <a href="{% url 'expenses:add' %}" class="btn btn-cafe"><i class="bi bi-plus-lg"></i> Add expense</a>
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-6 col-md-3"><div class="stat"><div class="stat-label">Running costs{% if filtered %} (filtered){% endif %}</div><div class="stat-value">{{ operating|inr }}</div><div class="stat-note">Counted in profit</div></div></div>
+  <div class="col-6 col-md-3"><div class="stat"><div class="stat-label">Stock purchases{% if filtered %} (filtered){% endif %}</div><div class="stat-value">{{ inventory|inr }}</div><div class="stat-note">Not counted again in profit</div></div></div>
+</div>
+<form method="get" class="panel filters mb-3">
+  <div class="row g-2 align-items-end">
+    <div class="col-6 col-md-2"><label class="form-label">From</label><input type="date" name="start" value="{{ f.start }}" class="form-control form-control-sm"></div>
+    <div class="col-6 col-md-2"><label class="form-label">To</label><input type="date" name="end" value="{{ f.end }}" class="form-control form-control-sm"></div>
+    <div class="col-12 col-md-3"><label class="form-label">Category</label><select name="category" class="form-select form-select-sm"><option value="">All categories</option>{% for v, l in categories %}<option value="{{ v }}" {% if f.category == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="col-12 col-md-3"><label class="form-label">Search name</label><input type="search" name="q" value="{{ f.q }}" class="form-control form-control-sm"></div>
+    <div class="col-12 col-md-2 d-flex gap-2"><button class="btn btn-sm btn-cafe">Filter</button><a href="{% url 'expenses:list' %}" class="btn btn-sm btn-ghost">Clear</a></div>
+  </div>
+</form>
+<div class="panel p-0" data-aos="fade-up"><div class="table-responsive">
+<table class="table cafe-table align-middle mb-0">
+  <thead><tr><th>Date</th><th>Expense</th><th>Category</th><th class="text-end">Amount</th><th></th></tr></thead>
+  <tbody>
+  {% for e in page %}
+    <tr><td>{{ e.date|date:"d M Y" }}</td>
+      <td><strong>{{ e.name }}</strong>{% if e.description %}<div class="muted small">{{ e.description }}</div>{% endif %}</td>
+      <td>{{ e.get_category_display }} {% if e.is_inventory %}<span class="tag tag-grey">Stock purchase</span>{% else %}<span class="tag tag-brown">Running cost</span>{% endif %}</td>
+      <td class="text-end fw-semibold">{{ e.amount|inr2 }}</td>
+      <td class="text-end text-nowrap"><a href="{% url 'expenses:edit' e.pk %}" class="btn btn-sm btn-ghost"><i class="bi bi-pencil"></i></a>
+        <form method="post" action="{% url 'expenses:delete' e.pk %}" class="d-inline" data-confirm="Delete {{ e.name }}?">{% csrf_token %}<button class="btn btn-sm btn-ghost text-danger" aria-label="Delete"><i class="bi bi-trash"></i></button></form></td></tr>
+  {% empty %}<tr><td colspan="5" class="empty">No expenses found. <a href="{% url 'expenses:add' %}">Add one</a>.</td></tr>{% endfor %}
+  </tbody>
+</table></div></div>
+{% include "pager.html" %}
+{% endblock %}

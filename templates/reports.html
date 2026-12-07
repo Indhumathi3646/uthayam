@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% load cafe_tags %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Reports</h1><p class="sub">Daily, weekly (Monday to Sunday), monthly or any date range.</p></div></div>
+
+{% include "period_bar.html" %}
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-3" data-aos="fade-up"><div class="stat h-100"><div class="stat-label">Revenue</div><div class="stat-value">{{ sel.revenue|inr }}</div></div></div>
+  <div class="col-6 col-lg-3" data-aos="fade-up" data-aos-delay="40"><div class="stat h-100"><div class="stat-label">Quantity sold</div><div class="stat-value">{{ sel.qty }}</div>{% if top_item %}<div class="stat-note">Most sold: {{ top_item.name }} ({{ top_item.qty }})</div>{% endif %}</div></div>
+  <div class="col-6 col-lg-3" data-aos="fade-up" data-aos-delay="80"><div class="stat h-100"><div class="stat-label">Expenses</div><div class="stat-value">{{ sel.operating|inr }}</div><div class="stat-note">+ {{ sel.cogs|inr }} stock used{% if sel.wastage %} + {{ sel.wastage|inr }} wastage{% endif %}</div></div></div>
+  <div class="col-6 col-lg-3" data-aos="fade-up" data-aos-delay="120"><div class="stat h-100 {% if sel.net < 0 %}stat-loss{% elif sel.net > 0 %}stat-profit{% endif %}"><div class="stat-label">{% if sel.net < 0 %}Loss{% else %}Profit{% endif %}</div><div class="stat-value {{ sel.net|pnl_class }}">{{ sel.net|inr }}</div><div class="stat-note"><a href="{% url 'reports:profit_loss' %}?period={{ period }}&date={{ ref|date:'Y-m-d' }}{% if period == 'custom' %}&start={{ start|date:'Y-m-d' }}&end={{ end|date:'Y-m-d' }}{% endif %}">See breakdown</a></div></div></div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-12 col-lg-6" data-aos="fade-up"><div class="panel h-100"><h2>Sales graph</h2><div class="chart-box"><canvas id="salesChart" role="img" aria-label="Sales by day"></canvas></div></div></div>
+  <div class="col-12 col-lg-6" data-aos="fade-up" data-aos-delay="60"><div class="panel h-100"><h2>Profit &amp; loss graph</h2><div class="chart-box"><canvas id="pnlChart" role="img" aria-label="Profit and loss by day"></canvas></div></div></div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-12 col-lg-6" data-aos="fade-up"><div class="panel p-0 h-100"><div class="panel-head p-3 pb-0"><h2>Item-wise sales</h2></div><div class="table-responsive">
+    <table class="table cafe-table align-middle mb-0"><thead><tr><th>Item</th><th class="text-end">Sold</th><th class="text-end">Sales</th><th class="text-end">Profit</th></tr></thead><tbody>
+    {% for i in items %}<tr><td>{{ i.name }}</td><td class="text-end">{{ i.qty }}</td><td class="text-end">{{ i.revenue|inr2 }}</td><td class="text-end {{ i.profit|pnl_class }}">{{ i.profit|inr2 }}</td></tr>
+    {% empty %}<tr><td colspan="4" class="empty">No sales in this period.</td></tr>{% endfor %}</tbody></table></div></div></div>
+  <div class="col-12 col-lg-6" data-aos="fade-up" data-aos-delay="60"><div class="panel p-0 h-100"><div class="panel-head p-3 pb-0"><h2>Stock usage</h2></div><div class="table-responsive">
+    <table class="table cafe-table align-middle mb-0"><thead><tr><th>Stock item</th><th class="text-end">Used</th><th class="text-end">Cost</th></tr></thead><tbody>
+    {% for u in usage %}<tr><td>{{ u.name }}</td><td class="text-end">{{ u.qty|qty }} {{ u.unit|unitname }}</td><td class="text-end">{{ u.cost|inr2 }}</td></tr>
+    {% empty %}<tr><td colspan="3" class="empty">No stock used in this period.</td></tr>{% endfor %}</tbody></table></div></div></div>
+</div>
+
+<form method="get" class="panel filters mb-3">
+  <input type="hidden" name="period" value="{{ period }}"><input type="hidden" name="date" value="{{ ref|date:'Y-m-d' }}">
+  {% if period == 'custom' %}<input type="hidden" name="start" value="{{ start|date:'Y-m-d' }}"><input type="hidden" name="end" value="{{ end|date:'Y-m-d' }}">{% endif %}
+  <div class="row g-2 align-items-end">
+    <div class="col-12 col-md-4"><label class="form-label">Search item</label><input type="search" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="e.g. tea"></div>
+    <div class="col-12 col-md-4"><label class="form-label">Item</label><select name="product" class="form-select form-select-sm"><option value="">All items</option>{% for n in product_names %}<option value="{{ n }}" {% if product == n %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
+    <div class="col-12 col-md-4 d-flex gap-2"><button class="btn btn-sm btn-cafe">Apply</button><a class="btn btn-sm btn-ghost" href="?period={{ period }}&date={{ ref|date:'Y-m-d' }}{% if period == 'custom' %}&start={{ start|date:'Y-m-d' }}&end={{ end|date:'Y-m-d' }}{% endif %}">Clear</a></div>
+  </div>
+</form>
+
+<div class="panel p-0 mb-3" data-aos="fade-up"><div class="panel-head p-3 pb-0"><h2>Date-wise sales history</h2></div><div class="table-responsive">
+  <table class="table cafe-table align-middle mb-0"><thead><tr><th>Date</th><th class="text-end">Items sold</th><th class="text-end">Sales</th><th class="text-end">Cost used</th><th class="text-end">Expenses</th><th class="text-end">Profit / loss</th></tr></thead><tbody>
+  {% for d in datewise %}<tr><td>{{ d.date|date:"D, d M Y" }}</td><td class="text-end">{{ d.qty }}</td><td class="text-end">{{ d.revenue|inr2 }}</td><td class="text-end">{{ d.cogs|inr2 }}</td><td class="text-end">{% if d.filtered %}–{% else %}{{ d.operating|inr2 }}{% endif %}</td><td class="text-end fw-semibold {{ d.net|pnl_class }}">{{ d.net|inr2 }}</td></tr>
+  {% empty %}<tr><td colspan="6" class="empty">No activity in this period.</td></tr>{% endfor %}</tbody></table></div></div>
+
+<div class="panel p-0" data-aos="fade-up"><div class="panel-head p-3 pb-0"><h2>All sales entries</h2></div><div class="table-responsive">
+  <table class="table cafe-table align-middle mb-0"><thead><tr><th>Date &amp; time</th><th>Item</th><th class="text-end">Qty</th><th class="text-end">Price then</th><th class="text-end">Total</th><th></th></tr></thead><tbody>
+  {% for r in page %}<tr><td>{{ r.sale.created_at|date:"d M Y, h:i A" }}</td><td>{{ r.product_name }}</td><td class="text-end">{{ r.quantity }}</td><td class="text-end">{{ r.unit_price|inr }}</td><td class="text-end fw-semibold">{{ r.total|inr }}</td>
+    <td class="text-end"><form method="post" action="{% url 'sales:undo' r.pk %}" data-confirm="Remove {{ r.quantity }} × {{ r.product_name }}? Stock will be returned.">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn btn-sm btn-ghost" title="Remove entry"><i class="bi bi-arrow-counterclockwise"></i></button></form></td></tr>
+  {% empty %}<tr><td colspan="6" class="empty">No sales match.</td></tr>{% endfor %}</tbody></table></div></div>
+{% include "pager.html" %}
+{{ chart_data|json_script:"report-data" }}
+{% endblock %}
+{% block scripts %}<script>
+  const RD = JSON.parse(document.getElementById("report-data").textContent);
+  CafeCharts.bar("salesChart", RD, "Sales (₹)");
+  CafeCharts.profit("pnlChart", RD);
+</script>{% endblock %}

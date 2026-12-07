@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load cafe_tags %}
+{% block title %}Products{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Products</h1><p class="sub">Items you sell. Active items appear on the Sales page automatically.</p></div>
+  <a href="{% url 'products:add' %}" class="btn btn-cafe"><i class="bi bi-plus-lg"></i> Add item</a>
+</div>
+<div class="row g-3">
+  {% for p in products %}
+  <div class="col-12 col-sm-6 col-xl-4" data-aos="fade-up" data-aos-delay="{% widthratio forloop.counter0 1 25 %}">
+    <div class="product-tile {% if not p.is_active %}is-off{% endif %}">
+      <div class="tile-top">
+        <div class="medallion sm"><i class="bi bi-{{ p.icon }}"></i></div>
+        <div class="flex-grow-1"><h3>{{ p.name }}</h3><div class="muted small">{{ p.category|default:"No category" }}</div></div>
+        <div class="price">{{ p.price|inr }}</div>
+      </div>
+      <div class="tile-tags">
+        <span class="tag {% if p.is_active %}tag-green{% else %}tag-grey{% endif %}">{% if p.is_active %}On Sales page{% else %}Hidden{% endif %}</span>
+        {% if p.recipe_lines %}<span class="tag tag-brown">Recipe set</span>{% else %}<a href="{% url 'inventory:recipe_edit' p.pk %}" class="tag tag-amber">No recipe yet</a>{% endif %}
+      </div>
+      <div class="tile-actions">
+        <a href="{% url 'products:edit' p.pk %}" class="btn btn-sm btn-ghost"><i class="bi bi-pencil"></i> Edit</a>
+        <form method="post" action="{% url 'products:toggle' p.pk %}">{% csrf_token %}<button class="btn btn-sm btn-ghost">{% if p.is_active %}<i class="bi bi-eye-slash"></i> Deactivate{% else %}<i class="bi bi-eye"></i> Activate{% endif %}</button></form>
+        <form method="post" action="{% url 'products:delete' p.pk %}" data-confirm="Remove {{ p.name }}? Its past sales history is kept.">{% csrf_token %}<button class="btn btn-sm btn-ghost text-danger"><i class="bi bi-trash"></i> Remove</button></form>
+      </div>
+    </div>
+  </div>
+  {% empty %}
+  <div class="col-12"><div class="panel empty-big"><i class="bi bi-cup-straw"></i><p>No items yet.</p><a href="{% url 'products:add' %}" class="btn btn-cafe">Add your first item</a></div></div>
+  {% endfor %}
+</div>
+{% endblock %}

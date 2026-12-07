@@ -1,0 +1,62 @@
+{% load static cafe_tags %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Dashboard{% endblock %} · {{ CAFE_NAME }}</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%98%95%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'vendor/icons/bootstrap-icons.min.css' %}">
+  <link rel="stylesheet" href="{% static 'vendor/aos/aos.css' %}">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+{% with n=nav_active %}
+<aside class="sidebar offcanvas-lg offcanvas-start" tabindex="-1" id="sidebar" aria-label="Main menu">
+  <div class="sidebar-brand">
+    <span class="brand-cup"><i class="bi bi-cup-hot-fill"></i></span>
+    <span class="brand-name">UTHAYAM<br>CAFE</span>
+    <button type="button" class="btn-close btn-close-white d-lg-none ms-auto" data-bs-dismiss="offcanvas" data-bs-target="#sidebar" aria-label="Close"></button>
+  </div>
+  <nav class="sidebar-nav">
+    <a href="{% url 'core:dashboard' %}" class="{% if n == 'dashboard' %}active{% endif %}"><i class="bi bi-speedometer2"></i>Dashboard</a>
+    <a href="{% url 'sales:index' %}" class="{% if n == 'sales' %}active{% endif %}"><i class="bi bi-cash-coin"></i>Sales</a>
+    <a href="{% url 'products:list' %}" class="{% if n == 'products' %}active{% endif %}"><i class="bi bi-cup-straw"></i>Products</a>
+    <a href="{% url 'inventory:stock' %}" class="{% if n == 'stock' %}active{% endif %}"><i class="bi bi-box-seam"></i>Stock Management{% if alert_count %}<span class="nav-badge" title="{{ alert_count }} stock alert{{ alert_count|pluralize }}">{{ alert_count }}</span>{% endif %}</a>
+    <a href="{% url 'inventory:recipes' %}" class="{% if n == 'recipes' %}active{% endif %}"><i class="bi bi-journal-richtext"></i>Recipe Management</a>
+    <a href="{% url 'expenses:list' %}" class="{% if n == 'expenses' %}active{% endif %}"><i class="bi bi-wallet2"></i>Expenses</a>
+    <a href="{% url 'reports:profit_loss' %}" class="{% if n == 'profit_loss' %}active{% endif %}"><i class="bi bi-graph-up-arrow"></i>Profit &amp; Loss</a>
+    <a href="{% url 'reports:reports' %}" class="{% if n == 'reports' %}active{% endif %}"><i class="bi bi-bar-chart-line"></i>Reports</a>
+    <a href="{% url 'core:settings' %}" class="{% if n == 'settings' %}active{% endif %}"><i class="bi bi-gear"></i>Settings</a>
+  </nav>
+  <div class="sidebar-foot">{{ today|date:"l, d M Y" }}</div>
+</aside>
+{% endwith %}
+
+<div class="main">
+  <header class="topbar d-lg-none">
+    <button class="btn btn-icon" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-controls="sidebar" aria-label="Open menu"><i class="bi bi-list"></i></button>
+    <span class="topbar-brand"><i class="bi bi-cup-hot-fill"></i> {{ CAFE_NAME }}</span>
+  </header>
+
+  <main class="content">
+    {% if messages %}
+    <div class="toast-stack" aria-live="polite">
+      {% for m in messages %}
+      <div class="alert alert-{% if m.level_tag == 'error' %}danger{% else %}{{ m.level_tag }}{% endif %} alert-dismissible fade show" role="alert">
+        {{ m }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+
+<script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
+<script src="{% static 'vendor/aos/aos.js' %}"></script>
+<script src="{% static 'vendor/chartjs/chart.umd.min.js' %}"></script>
+<script src="{% static 'js/main.js' %}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
