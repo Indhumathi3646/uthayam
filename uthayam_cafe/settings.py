@@ -5,7 +5,12 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 SECRET_KEY = "django-insecure-uthayam-cafe-local-only-change-if-you-ever-host-this"
 DEBUG = True
-ALLOWED_HOSTS = ["127.0.0.1", "localhost", "[::1]"]
+ALLOWED_HOSTS = [
+    "127.0.0.1",
+    "localhost",
+    "[::1]",
+    "uthayam.onrender.com",
+]
 
 INSTALLED_APPS = [
     "django.contrib.admin",
