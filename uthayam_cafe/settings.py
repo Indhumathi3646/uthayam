@@ -9,7 +9,7 @@ ALLOWED_HOSTS = [
     "127.0.0.1",
     "localhost",
     "[::1]",
-    "uthayam.onrender.com",
+    ".onrender.com",
 ]
 
 INSTALLED_APPS = [
